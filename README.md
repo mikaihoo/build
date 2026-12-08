@@ -9,3 +9,4 @@ tumblr
 https://chatgpt.com/s/t_6b125bf3bff08191b8fa752b3a6c0b67
 rhyme
 https://share.google/aimode/0KqfdR4mysDs7GVUn
+http://jrap0decay.blog.fc2.com/blog-entry-32.html
