@@ -182,7 +182,7 @@ def get_tokenizer():
     return Tokenizer()
 
 
-def fetch_site_bars(url):
+def fetch_site_bars(url, split_by_comma_space=True):
     headers = {'User-Agent': 'Mozilla/5.0'}
     res = requests.get(url, headers=headers, timeout=10)
     res.encoding = res.apparent_encoding
@@ -193,13 +193,22 @@ def fetch_site_bars(url):
     body_text = soup.get_text(separator='\n')
     raw_texts = [line.strip() for line in body_text.splitlines() if line.strip()]
 
+    # 区切り文字のパターン（句点・感嘆符 ＋ オプションで読点・空白）
+    if split_by_comma_space:
+        split_pattern = r'(?<=[。！？!?、,])|[ \u3000\t]+'
+    else:
+        split_pattern = r'(?<=[。！？!?])'
+
     bars = []
+    seen_bars = set()
     for text in raw_texts:
-        split_phrases = re.split(r'(?<=[。！？!?])', text)
+        split_phrases = re.split(split_pattern, text)
         for p in split_phrases:
             p_clean = p.strip()
-            if p_clean:
+            # 同じフレーズがサイト内に重複している場合はスキップ
+            if p_clean and p_clean not in seen_bars:
                 bars.append(p_clean)
+                seen_bars.add(p_clean)
     return bars
 
 
@@ -507,7 +516,7 @@ with col2:
 with col3:
     context_bars = st.slider("前後に表示する小節数（1行ずつ解析時）", min_value=0, max_value=5, value=2)
 
-opt_col1, opt_col2, opt_col3 = st.columns(3)
+opt_col1, opt_col2, opt_col3, opt_col4 = st.columns(4)
 with opt_col1:
     cross_lines = st.checkbox(
         "改行をまたいで（複数行まとめて）解析する",
@@ -515,12 +524,18 @@ with opt_col1:
         help="ONにすると1行目と2行目など行をまたいだ脚韻・頭韻も検出します",
     )
 with opt_col2:
+    split_comma_space = st.checkbox(
+        "読点「、」や空白でも区切る",
+        value=True,
+        help="句点（。）だけでなく読点（、）やスペースでも小節を細かく区切ります",
+    )
+with opt_col3:
     compress_long = st.checkbox(
         "伸ばし棒（長音）の有無を許容",
         value=True,
         help="ダンボールとキャンドルのように長音の有無で母音数がズレる韻を一致させます",
     )
-with opt_col3:
+with opt_col4:
     ignore_n_tsu = st.checkbox(
         "「ン」「ッ」の有無を許容",
         value=False,
@@ -538,7 +553,13 @@ if input_mode == "テキストを直接テスト入力する":
     )
     sample_text = st.text_area("解析したい歌詞や文章を入力してください", value=default_text, height=150)
     if st.button("🔍 韻を解析する", type="primary", use_container_width=True):
-        raw_lines = [line.strip() for line in sample_text.splitlines() if line.strip()]
+        raw_lines = []
+        split_pattern = r'(?<=[。！？!?、,])|[ \u3000\t]+' if split_comma_space else r'(?<=[。！？!?])'
+        for line in sample_text.splitlines():
+            for part in re.split(split_pattern, line):
+                if part.strip():
+                    raw_lines.append(part.strip())
+
         if cross_lines and raw_lines:
             bars = ["\n".join(raw_lines)]
         else:
@@ -549,7 +570,7 @@ else:
         if url:
             with st.spinner("サイトを解析中..."):
                 try:
-                    raw_lines = fetch_site_bars(url)
+                    raw_lines = fetch_site_bars(url, split_by_comma_space=split_comma_space)
                     if cross_lines and raw_lines:
                         chunk_size = 15
                         bars = [
@@ -591,9 +612,6 @@ if bars:
                     if i == bar_idx:
                         underlined_text = render_highlighted_bar(bars[i], groups)
                         html_lines.append(f'<div class="target-line">🎤 {underlined_text}</div>')
-                    if i == bar_idx:
-                        underlined_text = render_highlighted_bar(bars[i], groups)
-                        html_lines.append(f'<div class="target-line">🎤 {underlined_text}</div>')
                     else:
                         escaped_bar = html.escape(bars[i])
                         html_lines.append(f'<div class="dim-line">　 {escaped_bar}</div>')
@@ -624,4 +642,3 @@ if bars:
 
     if hit_count == 0:
         st.info("条件に一致する韻が見つかりませんでした。最小文字数を「2」に下げたり、許容オプションをONにして試してみてください。")
-
