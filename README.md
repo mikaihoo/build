@@ -8,8 +8,7 @@ https://share.google/aimode/8HGnqgChfNPqY7GRi
 tumblr
 https://chatgpt.com/s/t_6b125bf3bff08191b8fa752b3a6c0b67
 rhyme
-https://share.google/aimode/RDVBufcNtXDESxOvx
-https://share.google/aimode/0KqfdR4mysDs7GVUn
+https://share.google/aimode/OpYVBDwxXUcmJzRru
 http://jrap0decay.blog.fc2.com/blog-entry-32.html
 X
 https://github.com/h4lmirn/x-bookmark-swipe
